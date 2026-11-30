@@ -119,7 +119,7 @@ jobs:
           path: ${{ github.workspace }}/build/reports/problems
 
   # Developers' IDEs use the custom plugin repository on Artifactory
-  # (https://artifactory.bandlab.cloud/artifactory/intellij-idea-plugins/updatePlugins.xml).
+  # (https://artifactory.bandlabtechnologies.net/artifactory/intellij-idea-plugins/updatePlugins.xml).
   # Keep that index, but point the new version's download URL at the zip on Maven Central.
   update-plugin-index:
     name: Update plugin index
@@ -128,7 +128,7 @@ jobs:
     if: ${{ !cancelled() && needs.build-and-publish.result != 'failure' }}
     runs-on: ubuntu-latest
     env:
-      INDEX_URL: https://artifactory.bandlab.cloud/artifactory/intellij-idea-plugins/updatePlugins.xml
+      INDEX_URL: https://artifactory.bandlabtechnologies.net/artifactory/intellij-idea-plugins/updatePlugins.xml
       ARTIFACTORY_USERNAME: ${{ secrets.PUBLISH_USER }}
       ARTIFACTORY_PASSWORD: ${{ secrets.PUBLISH_PASSWORD }}
     steps:
