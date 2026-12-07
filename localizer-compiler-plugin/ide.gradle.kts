@@ -18,7 +18,7 @@ val ides =
         // The IDE this plugin's tests run on
         "intellij-idea" to (IntelliJPlatformType.IntellijIdeaUltimate to "2025.3.3"),
         // Latest stable and next Android Studio
-        "android-studio-stable" to (IntelliJPlatformType.AndroidStudio to "2026.2.2.9"),
+        "android-studio-stable" to (IntelliJPlatformType.AndroidStudio to "2026.2.2.11"),
         "android-studio-next" to (IntelliJPlatformType.AndroidStudio to "2026.2.3.4"),
     )
 
