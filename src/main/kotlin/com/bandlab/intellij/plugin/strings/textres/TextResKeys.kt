@@ -39,9 +39,13 @@ internal fun textResKeyAt(psiFile: PsiFile, offset: Int): TextResKeyReference? {
  * The key [ref] names when it is a member of a table object: `Strings.save`,
  * `Strings.welcome(name)`, `Plurals.n_followers(count)` (callable references are not covered). The
  * member need not resolve, so a key that is not in strings.xml yet counts; the receiver must name
- * the table's object, resolved through the compiler plugin when it is loaded.
+ * the table's object, resolved through the compiler plugin when it is loaded and [resolve] allows,
+ * otherwise named by the imports.
  */
-internal fun textResKeyReference(ref: KtNameReferenceExpression): TextResKeyReference? {
+internal fun textResKeyReference(
+    ref: KtNameReferenceExpression,
+    resolve: Boolean = true,
+): TextResKeyReference? {
     val selector = (ref.parent as? KtCallExpression)?.takeIf { it.calleeExpression === ref } ?: ref
     val qualified = selector.parent as? KtDotQualifiedExpression ?: return null
     if (qualified.selectorExpression !== selector) return null
@@ -57,7 +61,8 @@ internal fun textResKeyReference(ref: KtNameReferenceExpression): TextResKeyRefe
     // object just as well in the forms bandlab-android uses
     val onEdt = ApplicationManager.getApplication().isDispatchThread
     val classId =
-        (if (onEdt) null else resolvedClassId(receiver)) ?: importedClassId(receiver, receiverName)
+        (if (onEdt || !resolve) null else resolvedClassId(receiver))
+            ?: importedClassId(receiver, receiverName)
     val key = ref.getReferencedName()
     return tables.firstNotNullOfOrNull { table ->
         when (classId) {
@@ -66,6 +71,26 @@ internal fun textResKeyReference(ref: KtNameReferenceExpression): TextResKeyRefe
             else -> null
         }
     }
+}
+
+/**
+ * The tables whose object [ref] names: `Strings` in `Strings.save`, a bare `Plurals`, or the last
+ * segment of `com.example.Strings`. When the object can't be pinned to one table, every table with
+ * an object of that name, so the caller can offer each file; none when it resolves to some other
+ * class.
+ */
+internal fun textResTablesNamedBy(ref: KtNameReferenceExpression): List<TextResTable> {
+    val name = ref.getReferencedName()
+    val tables = textResTables(ref).filter { name == it.stringsObject || name == it.pluralsObject }
+    if (tables.isEmpty()) return emptyList()
+    val parent = ref.parent
+    val expression: KtExpression =
+        if (parent is KtDotQualifiedExpression && parent.selectorExpression === ref) parent else ref
+    val onEdt = ApplicationManager.getApplication().isDispatchThread
+    val resolved = if (onEdt) null else resolvedClassId(expression)
+    val classId = resolved ?: importedClassId(expression, name)
+    val pinned = tables.filter { classId == it.stringsClassId || classId == it.pluralsClassId }
+    return pinned.ifEmpty { if (resolved == null) tables else emptyList() }
 }
 
 private fun receiverShortName(receiver: KtExpression): String? =

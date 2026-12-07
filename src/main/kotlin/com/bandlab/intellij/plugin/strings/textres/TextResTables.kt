@@ -86,6 +86,12 @@ internal fun textResTables(module: Module): List<TextResTable> =
 internal fun textResTables(element: PsiElement): List<TextResTable> =
     ModuleUtilCore.findModuleForPsiElement(element)?.let(::textResTables).orEmpty()
 
+/** A table any module of [project] reads from [file] */
+internal fun textResTableOf(project: Project, file: Path): TextResTable? =
+    ModuleManager.getInstance(project).modules.firstNotNullOfOrNull { module ->
+        textResTables(module).firstOrNull { it.file == file }
+    }
+
 /** Every table file any module of [project] compiles against. */
 internal fun textResTableFiles(project: Project): Set<Path> =
     CachedValuesManager.getManager(project).getCachedValue(project) {

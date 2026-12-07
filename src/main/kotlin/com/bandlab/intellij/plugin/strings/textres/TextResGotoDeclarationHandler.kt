@@ -10,11 +10,13 @@ import com.intellij.psi.PsiManager
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.psi.xml.XmlFile
 import com.intellij.psi.xml.XmlTag
+import java.nio.file.Path
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 
 /**
- * Go to declaration on `Strings.save` opens `<string name="save">` in the table's strings.xml. The
- * compiler plugin's members have no source, so without this the IDE has nowhere to go.
+ * Go to declaration on `Strings.save` opens `<string name="save">` in the table's strings.xml, and
+ * on `Strings` itself the strings.xml. The compiler plugin's objects and members have no source, so
+ * without this the IDE has nowhere to go.
  */
 class TextResGotoDeclarationHandler : GotoDeclarationHandler {
 
@@ -26,17 +28,25 @@ class TextResGotoDeclarationHandler : GotoDeclarationHandler {
         val ref =
             PsiTreeUtil.getParentOfType(sourceElement, KtNameReferenceExpression::class.java, false)
                 ?: return null
-        val key = textResKeyReference(ref) ?: return null
-        return textResKeyTag(sourceElement!!, key)?.let { arrayOf(it) }
+        textResKeyReference(ref)?.let { key ->
+            return textResKeyTag(ref, key)?.let { arrayOf(it) }
+        }
+        return textResTablesNamedBy(ref)
+            .mapTo(linkedSetOf()) { it.file }
+            .mapNotNull { textResTableXml(ref, it) }
+            .ifEmpty { null }
+            ?.toTypedArray<PsiElement>()
     }
+}
+
+internal fun textResTableXml(context: PsiElement, file: Path): XmlFile? {
+    val virtualFile = VirtualFileManager.getInstance().findFileByNioPath(file) ?: return null
+    return PsiManager.getInstance(context.project).findFile(virtualFile) as? XmlFile
 }
 
 /** The `<string>`/`<plurals>` element [key] refers to, or null when it is not in the file. */
 internal fun textResKeyTag(context: PsiElement, key: TextResKeyReference): XmlTag? {
-    val virtualFile =
-        VirtualFileManager.getInstance().findFileByNioPath(key.table.file) ?: return null
-    val xml =
-        PsiManager.getInstance(context.project).findFile(virtualFile) as? XmlFile ?: return null
+    val xml = textResTableXml(context, key.table.file) ?: return null
     val tagName = if (key.isPlural) "plurals" else "string"
     return xml.rootTag?.findSubTags(tagName)?.firstOrNull {
         it.getAttributeValue("name") == key.key
