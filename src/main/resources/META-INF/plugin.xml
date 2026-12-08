@@ -61,6 +61,26 @@
         </intentionAction>
         <editorNotificationProvider
                 implementation="com.bandlab.intellij.plugin.strings.LocalizerStringFileNotificationProvider"/>
+        <!-- Strings.<key> of the localizer compiler plugin has no source; go to its strings.xml entry -->
+        <gotoDeclarationHandler
+                implementation="com.bandlab.intellij.plugin.strings.textres.TextResGotoDeclarationHandler"/>
+        <!-- An unknown Strings.<key> gets "Add string", not Kotlin's "Create extension property" -->
+        <daemon.intentionActionFilter
+                implementation="com.bandlab.intellij.plugin.strings.textres.TextResCreateFromUsageFilter"/>
+        <!-- Folds Strings.<key> to its base value, like Android Studio's R.string folding -->
+        <lang.foldingBuilder language="kotlin"
+                implementationClass="com.bandlab.intellij.plugin.strings.textres.TextResFoldingBuilder"/>
+        <!-- Quick documentation and the Cmd+hover hint of Strings.<key>: its value in every locale -->
+        <platform.backend.documentation.targetProvider
+                implementation="com.bandlab.intellij.plugin.strings.textres.TextResKeyDocumentationTargetProvider"/>
+        <platform.backend.documentation.psiTargetProvider order="first"
+                implementation="com.bandlab.intellij.plugin.strings.textres.TextResEntryDocumentationTargetProvider"/>
+        <!-- Find usages between Strings.<key> and its strings.xml entry -->
+        <usageTargetProvider implementation="com.bandlab.intellij.plugin.strings.textres.TextResUsageTargetProvider"/>
+        <referencesSearch implementation="com.bandlab.intellij.plugin.strings.textres.TextResKeyReferencesSearcher"/>
+        <!-- Studio's @string/<key> find usages: adds Strings.<key> outside its narrowed scope -->
+        <findUsagesHandlerFactory order="first"
+                implementation="com.bandlab.intellij.plugin.strings.textres.TextResResourceFindUsagesHandlerFactory"/>
 
         <!-- Balloon notifications for Jenkins test-run results (with an "Open in Jenkins" link). -->
         <notificationGroup id="BandLab Jenkins" displayType="BALLOON"/>
@@ -81,7 +101,17 @@
         <supportsKotlinPluginMode supportsK2="true"/>
         <codeinsight.quickfix.registrar
                 implementation="com.bandlab.intellij.plugin.strings.AddStringUnresolvedQuickFixRegistrar"/>
+        <!-- Loads the localizer compiler plugin built against the IDE's Kotlin instead of the
+             project's jar, without the kotlin.k2.only.bundled.compiler.plugins.enabled registry key -->
+        <bundledFirCompilerPluginProvider
+                implementation="com.bandlab.intellij.plugin.strings.textres.TextResCompilerPluginProvider"/>
     </extensions>
+
+    <projectListeners>
+        <!-- Drops the IDE's FIR sessions when a compiler-plugin table's strings.xml changes -->
+        <listener class="com.bandlab.intellij.plugin.strings.textres.TextResTableFileListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </projectListeners>
 
     <actions>
         <action id="ComposableTemplateCreateAction"
