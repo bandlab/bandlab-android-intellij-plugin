@@ -22,6 +22,13 @@ version = providers.gradleProperty("pluginVersion").get()
 // Set the JVM language level used to build the project.
 kotlin {
     jvmToolchain(21)
+    compilerOptions {
+        // The plugin runs on the IDE's bundled stdlib (kotlin.stdlib.default.dependency=false), so
+        // limit the API to the oldest supported IDE's stdlib: 2.2.20 in 253 (pluginSinceBuild).
+        // Newer API versions also emit calls to stdlib classes that IDE lacks, such as 2.5's
+        // TailCallAsyncStackTraceEntryKt in suspend functions.
+        apiVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2
+    }
 }
 
 // Configure project's dependencies
