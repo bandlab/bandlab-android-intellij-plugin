@@ -3,6 +3,8 @@
 # bandlab-android-intellij-plugin Changelog
 
 ## Unreleased
+
+## [2.8.2] - 2026-12-16
 ### Changed
 - The plugin is now published to [Maven Central](https://central.sonatype.com/artifact/com.bandlab/bandlab-android-intellij-plugin) instead of Artifactory.
 
